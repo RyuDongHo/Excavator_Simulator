@@ -1,0 +1,42 @@
+﻿#version 330 core
+
+in vec2 UV;
+in vec3 Position_worldspace;
+in vec3 Normal_cameraspace;
+in vec3 EyeDirection_cameraspace;
+in vec3 LightDirection_cameraspace[2];
+
+out vec3 color;
+
+uniform sampler2D myTextureSampler;
+uniform vec3 LightColor[2];
+uniform float LightPower[2];
+uniform vec3 AmbientColor;
+
+void main()
+{
+    vec3 MaterialDiffuseColor = texture( myTextureSampler, UV ).rgb;
+    vec3 MaterialAmbientColor = AmbientColor * MaterialDiffuseColor;
+    vec3 MaterialSpecularColor = vec3(0.8, 0.8, 0.8);
+    
+    vec3 n = normalize(Normal_cameraspace);
+    vec3 E = normalize(EyeDirection_cameraspace);
+    
+    vec3 totalDiffuse = vec3(0.0);
+    vec3 totalSpecular = vec3(0.0);
+    
+    for(int i = 0; i < 2; i++){
+        vec3 l = normalize(LightDirection_cameraspace[i]);
+        float distance = length(LightDirection_cameraspace[i]);
+        
+        float cosTheta = clamp(dot(n, l), 0, 1);
+        
+        vec3 R = reflect(-l, n);
+        float cosAlpha = clamp(dot(E, R), 0, 1);
+        
+        totalDiffuse += MaterialDiffuseColor * LightColor[i] * LightPower[i] * cosTheta / (distance * distance);
+        totalSpecular += MaterialSpecularColor * LightColor[i] * LightPower[i] * pow(cosAlpha, 5) / (distance * distance);
+    }
+    
+    color = MaterialAmbientColor + totalDiffuse + totalSpecular;
+}
